@@ -1,5 +1,5 @@
 #####TUWIEN - CV: Task1 - Scale-Invariant Blob Detection
-#####*********+++++++++*******++++INSERT GROUP NO. HERE
+#####GROUP NO.: 23
 import os
 import matplotlib.pyplot as plt
 import numpy as np

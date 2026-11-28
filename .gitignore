@@ -1,1 +1,7 @@
 __pycache__/
+.venv/
+.venv.broken/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store
+__MACOSX/

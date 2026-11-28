@@ -1,5 +1,5 @@
 #####TUWIEN - CV: Task2 - Image Stitching
-#####*********+++++++++*******++++INSERT GROUP NO. HERE
+#####GROUP NO.: 23
 from typing import List, Tuple
 from numpy.linalg import inv
 import numpy as np
@@ -61,7 +61,44 @@ def get_transform(kp1: List[cv2.KeyPoint], kp2: List[cv2.KeyPoint], matches: Lis
     """
 
     # student_code start
-    raise NotImplementedError("TO DO in transforms.py")
+    if len(matches) < 4:
+        raise ValueError("At least four matches are required to estimate a homography")
+
+    # Convert keypoints to numpy arrays of points for easier manipulation
+    pts1 = np.array([kp1[m.queryIdx].pt for m in matches], dtype=np.float32)
+    pts2 = np.array([kp2[m.trainIdx].pt for m in matches], dtype=np.float32)
+    inliers = []
+
+    N = 1000
+    T = 5
+    max_inliers = 0
+    trans = None
+
+    for _ in range(N):
+        # Randomly choose four matches for RANSAC
+        idx = np.random.choice(len(matches), 4, replace=False)
+        pts1_sample = pts1[idx]
+        pts2_sample = pts2[idx]
+
+        # Estimate the homography for the randomly chosen four matches
+        H = get_geometric_transform(pts1_sample, pts2_sample)
+
+        # Transform all points from the first image using the estimated homography
+        pts1_trans = cv2.perspectiveTransform(pts1.reshape(-1, 1, 2), H).reshape(-1, 2)
+
+        # Compute the Euclidean distance between the transformed points and the points in the second image
+        dists = np.linalg.norm(pts1_trans - pts2, axis=1)
+
+        # Determine the inliers based on the distance threshold T
+        inliers_idx = np.where(dists < T)[0]
+
+        # If the current set of inliers is the largest so far, update the best homography and inliers
+        if len(inliers_idx) > max_inliers:
+            max_inliers = len(inliers_idx)
+            inliers = inliers_idx.tolist()
+
+    trans = get_geometric_transform(pts1[inliers], pts2[inliers])
+
     # student_code end
 
     return trans, inliers
