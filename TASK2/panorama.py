@@ -34,7 +34,13 @@ def get_simple(images: List[np.ndarray], width: int, height: int, H: List[np.nda
     """
     
     # student_code start
-    raise NotImplementedError("TO DO in panorama.py")
+    #raise NotImplementedError("TO DO in panorama.py")
+    result = np.zeros((height, width, 3), dtype=np.uint8)
+    for img, h in zip(images, H):
+        M = T @ h
+        warped = cv2.warpPerspective(img, M, (width, height))
+        mask = warped.sum(axis=2) > 0
+        result[mask] = warped[mask]
     # student_code end
         
     return result
@@ -66,7 +72,27 @@ def get_blended(images: List[np.ndarray], width: int, height: int, H: List[np.nd
     """
     
     # student_code start
-    raise NotImplementedError("TO DO in panorama.py")
+    #raise NotImplementedError("TO DO in panorama.py")
+    acc = np.zeros((height, width, 3), dtype=np.float64)
+    alpha_sum = np.zeros((height, width), dtype=np.float64)
+
+    for img, h in zip(images, H):
+        rows, cols = img.shape[:2]
+        # alpha = distance to the image border, 1 in the center, 0 at the edge
+        mask = np.ones((rows, cols), dtype=np.float32)
+        mask[0, :] = mask[-1, :] = mask[:, 0] = mask[:, -1] = 0
+        alpha = ndimage.distance_transform_edt(mask)
+        alpha = (alpha / alpha.max()).astype(np.float32)
+
+        M = T @ h 
+        warped = cv2.warpPerspective(img, M, (width, height)).astype(np.float64)
+        warped_alpha = cv2.warpPerspective(alpha, M, (width, height)).astype(np.float64)
+
+        acc += warped * warped_alpha[..., None]
+        alpha_sum += warped_alpha
+
+    alpha_sum[alpha_sum == 0] = 1  # avoid division by zero outside all images
+    result = np.clip(acc / alpha_sum[..., None], 0, 255).astype(np.uint8)
     # student_code end
 
     return result

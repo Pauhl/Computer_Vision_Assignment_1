@@ -126,7 +126,26 @@ def to_center(desc: List[np.ndarray], kp: List[cv2.KeyPoint]) -> List[np.ndarray
     """
 
     # student_code start
-    raise NotImplementedError("TO DO in transforms.py")
+    # raise NotImplementedError("TO DO in transforms.py")
+    n = len(kp)
+    c = n // 2
+
+    # pairwise homographies: H_pair[i] maps image i -> image i+1
+    H_pair = []
+    for i in range(n-1):
+        matches = mapping.calculate_matches(desc[i], desc[i+1])
+        H, _ = get_transform(kp[i], kp[i+1], matches)
+        H_pair.append(H)
+
+    H_center = [None] * n
+    H_center[c] = np.eye(3, dtype=np.float32)
+    # left or center: i -> i+1 -> ... -> c
+    for i in range(c - 1, -1, -1):
+        H_center[i] = H_center[i + 1] @ H_pair[i]
+    # right of center: i -> i+1 -> ,,, -> c (inverse of the pairwise ones)
+    for i in range(c + 1, n):
+        H_center[i] = H_center[i - 1] @ inv(H_pair[i-1])
+    H_center = [(H / H[2, 2]).astype(np.float32) for H in H_center]
     # student_code end
 
     return H_center
@@ -158,7 +177,24 @@ def get_panorama_extents(images: List[np.ndarray], H: List[np.ndarray]) -> Tuple
     """
 
     # student_code start
-    raise NotImplementedError("TO DO in transforms.py")
+    #raise NotImplementedError("TO DO in transforms.py")
+    all_corners = []
+    for img, h in zip(images, H):
+        rows, cols = img.shape[:2]
+        corners = np.array([[0, 0], [cols, 0], [cols, rows], [0, rows]],
+                            dtype=np.float32).reshape(-1, 1, 2)
+        all_corners.append(cv2.perspectiveTransform(corners, h).reshape(-1, 2))
+    all_corners = np.vstack(all_corners)
+
+    x_min, y_min = np.floor(all_corners.min(axis=0))
+    x_max, y_max = np.ceil(all_corners.max(axis=0))
+
+    width = int(x_max - x_min)
+    height = int(y_max - y_min)
+    #shift everything so the top-left corner lands at (0, 0)
+    T = np.array([[1, 0, -x_min],
+                [0, 1, -y_min],
+                [0, 0, 1]], dtype=np.float32)
     # student_code end
 
     return T, width, height
