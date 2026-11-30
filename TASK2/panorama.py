@@ -1,5 +1,5 @@
 #####TUWIEN - CV: Task2 - Image Stitching
-#####*********+++++++++*******++++INSERT GROUP NO. HERE
+#####GROUP NO.: 23
 from typing import List
 from scipy import ndimage
 import matplotlib.pyplot as plt
